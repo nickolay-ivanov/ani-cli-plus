@@ -16,9 +16,9 @@ try {
     Copy-Item mpv-ui -Destination $out -Recurse -Force
     if ($WithMpv) {
         $zip = Join-Path $PSScriptRoot 'target\mpv.zip'
-        $sha = '8dd69cbab079086765fa5d873c09513b2834b85d146c1301718a757e8c0595ef'
+        $sha = 'c7d4ff6a67dd33659f71d81efa56335fea2213c7522fd67235f3abf0d9ea1dbd'
         if (!(Test-Path $zip) -or (Get-FileHash $zip).Hash -ne $sha) {
-            Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/mpv-player/mpv/releases/download/v0.42.0/mpv-v0.42.0-x86_64-pc-windows-msvc.zip' -OutFile $zip
+            Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/mpv-player/mpv/releases/download/v0.42.0/mpv-v0.42.0-x86_64-w64-mingw32-full.zip' -OutFile $zip
         }
         if ((Get-FileHash $zip).Hash -ne $sha) { throw 'mpv checksum mismatch' }
         Expand-Archive -LiteralPath $zip -DestinationPath $out -Force
