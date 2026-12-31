@@ -1,0 +1,40 @@
+name: Portable Windows
+on:
+  push:
+    branches: [feat/windows-support]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: portable-windows
+  cancel-in-progress: true
+
+jobs:
+  package:
+    if: github.repository == 'nickolay-ivanov/ani-cli-plus'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build with bundled mpv
+        run: ./build-windows.ps1 -WithMpv
+      - name: Test offline playback
+        run: ./test-windows.ps1
+      - name: Package and test extracted ZIP
+        run: |
+          Copy-Item Start.cmd target/windows/
+          Compress-Archive -Path target/windows/* -DestinationPath ani-cli-plus-windows.zip
+          Expand-Archive ani-cli-plus-windows.zip 'Portable test'
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          & '.\Portable test\Start.cmd' --doctor
+          if ($LASTEXITCODE) { throw 'Extracted launcher failed' }
+      - name: Publish tested build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "windows-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT" ani-cli-plus-windows.zip --target $env:GITHUB_SHA --latest --title "Windows x64 portable #$env:GITHUB_RUN_NUMBER" --notes "Download ani-cli-plus-windows.zip, extract all files and double-click Start.cmd. Includes mpv 0.42.0 from https://github.com/mpv-player/mpv/releases/tag/v0.42.0. No developer tools needed."
